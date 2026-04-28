@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>YouTube Prototype - Ask Permission System</title>
+
+<style>
+body { margin:0; font-family: Arial; background:#0f0f0f; color:white; }
+
+.header {
+    display:flex;
+    justify-content:space-between;
+    padding:10px;
+    background:#202020;
+}
+
+.container { display:flex; }
+
+.sidebar {
+    width:200px;
+    background:#181818;
+    height:100vh;
+    padding:10px;
+}
+.sidebar div { padding:10px; cursor:pointer; }
+.sidebar div:hover { background:#333; }
+
+.main { flex:1; padding:20px; }
+
+.grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+    gap:20px;
+}
+
+.card {
+    background:#202020;
+    padding:10px;
+    border-radius:8px;
+    position:relative;
+}
+
+.menu {
+    position:absolute;
+    top:5px;
+    right:5px;
+    cursor:pointer;
+}
+
+.dropdown {
+    display:none;
+    position:absolute;
+    right:5px;
+    top:25px;
+    background:#333;
+}
+
+.dropdown button {
+    display:block;
+    width:100%;
+    background:none;
+    color:white;
+    border:none;
+    padding:5px;
+    cursor:pointer;
+}
+
+.popup {
+    display:none;
+    position:fixed;
+    top:30%;
+    left:35%;
+    background:#222;
+    padding:20px;
+    border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <div>▶ YouTube</div>
+    <div>
+        <button onclick="showHome()">Home</button>
+        <button onclick="showChannel()">My Channel</button>
+    </div>
+</div>
+
+<div class="container">
+
+<div class="sidebar">
+    <div onclick="showHome()">Home</div>
+    <div onclick="showChannel()">My Channel</div>
+</div>
+
+<div class="main">
+
+<div id="home">
+    <div class="grid" id="videoGrid"></div>
+</div>
+
+<div id="channel" style="display:none;">
+    <h3>Permission Requests</h3>
+    <div id="requests"></div>
+</div>
+
+</div>
+</div>
+
+<!-- POPUP -->
+<div id="popup" class="popup">
+    <h3>Take Permission</h3>
+
+    <label>Amount (₹):</label>
+    <input id="amount" value="100"><br><br>
+
+    <button onclick="takePermission()">Take Permission</button>
+    <button onclick="closePopup()">Cancel</button>
+</div>
+
+<script>
+
+let videos = [
+    { title:"Nature Video", channel:"Nature Channel", thumbnail:"https://picsum.photos/300/150?1" },
+    { title:"Tech Video", channel:"Tech Channel", thumbnail:"https://picsum.photos/300/150?2" }
+];
+
+let requests = [];
+let permissions = {};
+let selected = "";
+
+/* NAV */
+function showHome(){ 
+    document.getElementById("home").style.display="block";
+    document.getElementById("channel").style.display="none";
+    renderVideos();
+}
+function showChannel(){
+    document.getElementById("home").style.display="none";
+    document.getElementById("channel").style.display="block";
+    renderRequests();
+}
+
+/* RENDER */
+function renderVideos(){
+    let grid = document.getElementById("videoGrid");
+    grid.innerHTML="";
+
+    videos.forEach((v,i)=>{
+        let status = permissions[v.title] || "";
+
+        grid.innerHTML += `
+        <div class="card">
+            <div class="menu" onclick="toggleMenu(${i})">⋮</div>
+
+            <div class="dropdown" id="m${i}">
+                <button onclick="openPopup('${v.title}')">Ask Permission</button>
+            </div>
+
+            <img src="${v.thumbnail}" width="100%">
+
+            <b>${v.title}</b><br>
+            <small>${v.channel}</small>
+
+            <div>
+                ${status==="approved" ? "✅ Approved" : ""}
+                ${status==="rejected" ? "❌ Request Rejected" : ""}
+            </div>
+        </div>
+        `;
+    });
+}
+
+/* MENU */
+function toggleMenu(i){
+    let m=document.getElementById("m"+i);
+    m.style.display = m.style.display==="block"?"none":"block";
+}
+
+/* POPUP */
+function openPopup(title){
+    selected = title;
+    document.getElementById("popup").style.display="block";
+}
+
+function closePopup(){
+    document.getElementById("popup").style.display="none";
+}
+
+/* TAKE PERMISSION */
+function takePermission(){
+    let amt = document.getElementById("amount").value;
+
+    requests.push({
+        title:selected,
+        amount:amt,
+        status:"pending"
+    });
+
+    alert("Permission asked");
+    closePopup();
+}
+
+/* CHANNEL */
+function renderRequests(){
+    let div=document.getElementById("requests");
+    div.innerHTML="";
+
+    requests.forEach((r,i)=>{
+        if(r.status==="pending"){
+            div.innerHTML += `
+            <div>
+                ${r.title} (₹${r.amount})
+                <button onclick="approve(${i})">Accept</button>
+                <button onclick="reject(${i})">Reject</button>
+            </div>
+            `;
+        }
+    });
+}
+
+/* APPROVE / REJECT */
+function approve(i){
+    let t=requests[i].title;
+    permissions[t]="approved";
+    requests[i].status="approved";
+    renderRequests();
+}
+
+function reject(i){
+    let t=requests[i].title;
+    permissions[t]="rejected";
+    requests[i].status="rejected";
+    renderRequests();
+}
+
+/* LOAD */
+renderVideos();
+
+</script>
+
+</body>
+</html>
